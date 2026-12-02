@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yachay IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f1e7; --surface:#fffdf8; --ink:#1d2340; --muted:#5d6280;
+  --line:#ddd5c3; --accent:#2b3a8c; --accent-ink:#ffffff;
+  --maiz:#e8a317; --aji:#c2381f; --user:#2b3a8c; --user-ink:#fff; --bot:#ece5d3;
+  --display:"Bricolage Grotesque","Trebuchet MS",sans-serif;
+  --body:"Figtree","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#12152b; --surface:#1a1e3a; --ink:#efe9da; --muted:#a2a6c4;
+    --line:#30355c; --accent:#e8a317; --accent-ink:#1a1500;
+    --user:#e8a317; --user-ink:#1a1500; --bot:#262b52; --aji:#ff7a5c; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
+.app{max-width:880px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:0 16px}
+header{padding:22px 0 0}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;flex:none}
+h1{font-family:var(--display);font-weight:800;font-size:2rem;line-height:1;margin:0;letter-spacing:-.02em}
+.sub{margin:4px 0 0;color:var(--muted);font-size:.95rem}
+.band{height:8px;margin-top:14px;border-radius:2px;
+  background:repeating-linear-gradient(90deg,var(--accent) 0 24px,var(--maiz) 24px 36px,var(--aji) 36px 48px,var(--maiz) 48px 60px)}
+nav{display:flex;gap:6px;margin-top:16px;border-bottom:1px solid var(--line)}
+nav button{font:600 1rem var(--body);background:none;border:0;color:var(--muted);padding:10px 16px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--maiz)}
+button:focus-visible,textarea:focus-visible,select:focus-visible,.drop:focus-visible{outline:3px solid var(--maiz);outline-offset:2px}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+section[hidden]{display:none}
+section{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px}
+
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:4px 2px 12px}
+.msg{max-width:82%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user{align-self:flex-end;background:var(--user);color:var(--user-ink);border-bottom-right-radius:4px}
+.msg.bot{align-self:flex-start;background:var(--bot);border-bottom-left-radius:4px}
+.msg.error{background:transparent;border:1px solid var(--aji);color:var(--aji)}
+.msg.wait{color:var(--muted);font-style:italic}
+.composer{display:flex;gap:8px;padding:10px 0 12px;border-top:1px solid var(--line)}
+textarea{flex:1;resize:none;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;max-height:140px}
+.btn{font:600 1rem var(--body);background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:0 20px;min-height:46px;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+.panel{overflow-y:auto;padding-bottom:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+label{font-weight:600}
+select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
+  border:2px dashed var(--line);border-radius:14px;padding:26px 16px;background:var(--surface);cursor:pointer;color:var(--muted)}
+.drop.over{border-color:var(--maiz)}
+.drop strong{color:var(--ink)}
+#preview{display:none;max-width:100%;max-height:340px;border-radius:12px;border:1px solid var(--line);margin-top:12px}
+#result{white-space:pre-wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px;min-height:60px;overflow-wrap:anywhere}
+#result.error{border-color:var(--aji);color:var(--aji)}
+#result.wait{color:var(--muted);font-style:italic}
+input[type=file]{display:none}
+footer{padding:8px 0 14px;color:var(--muted);font-size:.85rem;text-align:center}
+@media (max-width:520px){.msg{max-width:92%}h1{font-size:1.7rem}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+        <rect width="48" height="48" rx="10" fill="var(--accent)"/>
+        <path d="M24 8 L40 24 L24 40 L8 24 Z" fill="none" stroke="var(--maiz)" stroke-width="3"/>
+        <path d="M24 16 L32 24 L24 32 L16 24 Z" fill="var(--aji)"/>
+      </svg>
+      <div>
+        <h1>Yachay IA</h1>
+        <p class="sub">Conversa con la IA y traduce el texto de tus fotos.</p>
+      </div>
+    </div>
+    <div class="band" aria-hidden="true"></div>
+    <nav role="tablist" aria-label="Funciones">
+      <button role="tab" id="tab-chat" aria-selected="true" aria-controls="chat">Conversar</button>
+      <button role="tab" id="tab-img" aria-selected="false" aria-controls="traductor">Traducir foto</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="chat" role="tabpanel" aria-labelledby="tab-chat">
+      <div id="log" aria-live="polite">
+        <div class="msg bot">Hola, soy Yachay IA. Pregúntame lo que quieras.</div>
+      </div>
+      <div class="composer">
+        <textarea id="pregunta" rows="1" placeholder="Escribe tu pregunta…" aria-label="Tu pregunta"></textarea>
+        <button class="btn" id="enviar">Enviar</button>
+      </div>
+    </section>
+
+    <section id="traductor" role="tabpanel" aria-labelledby="tab-img" hidden>
+      <div class="panel">
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Elegir una foto">
+          <strong>Toca para elegir una foto</strong>
+          <span>o arrastra la imagen aquí (JPG, PNG o WebP)</span>
+        </div>
+        <input type="file" id="archivo" accept="image/*">
+        <img id="preview" alt="Vista previa de la foto elegida">
+        <div class="row">
+          <label for="idioma">Traducir a</label>
+          <select id="idioma">
+            <option>Español</option>
+            <option>Quechua</option>
+            <option>Inglés</option>
+            <option>Portugués</option>
+            <option>Francés</option>
+            <option>Alemán</option>
+            <option>Italiano</option>
+            <option>Chino</option>
+            <option>Japonés</option>
+          </select>
+          <button class="btn" id="traducir" disabled>Traducir foto</button>
+        </div>
+        <div id="result" aria-live="polite">La traducción aparecerá aquí.</div>
+      </div>
+    </section>
+  </main>
+  <footer>Yachay IA puede equivocarse. Revisa la información importante.</footer>
+</div>
+
+<script>
+/* ===== Configuración del servidor ===== */
+const SERVIDOR = "https://yachayia.onrender.com";
+const RUTA_CHAT = "/chat";                // recibe { mensaje, historial }
+const RUTA_TRADUCIR = "/traducir-imagen"; // recibe { imagen, tipo, idioma }
+
+const $ = id => document.getElementById(id);
+const historial = [];
+
+function extraerTexto(datos){
+  if (typeof datos === "string") return datos;
+  return datos.respuesta || datos.reply || datos.response || datos.traduccion ||
+         datos.translation || datos.mensaje || datos.message || datos.texto || datos.text ||
+         JSON.stringify(datos);
+}
+
+/* Solicitud POST al servidor */
+async function enviarPOST(ruta, cuerpo){
+  const r = await fetch(SERVIDOR + ruta, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(cuerpo)
+  });
+  if (!r.ok) throw new Error("El servidor respondió con el código " + r.status + ".");
+  const tipo = r.headers.get("content-type") || "";
+  return tipo.includes("application/json") ? extraerTexto(await r.json()) : await r.text();
+}
+
+const MSG_ERROR = e => "No se pudo conectar con Yachay IA. " + (e.message || "") +
+  " Si el servidor estaba inactivo, espera un minuto e inténtalo otra vez.";
+
+/* Pestañas */
+function activar(cual){
+  const chat = cual === "chat";
+  $("chat").hidden = !chat;
+  $("traductor").hidden = chat;
+  $("tab-chat").setAttribute("aria-selected", chat);
+  $("tab-img").setAttribute("aria-selected", !chat);
+}
+$("tab-chat").onclick = () => activar("chat");
+$("tab-img").onclick = () => activar("img");
+
+/* Conversación */
+function agregar(texto, clase){
+  const d = document.createElement("div");
+  d.className = "msg " + clase;
+  d.textContent = texto;
+  $("log").appendChild(d);
+  $("log").scrollTop = $("log").scrollHeight;
+  return d;
+}
+
+async function enviarPregunta(){
+  const texto = $("pregunta").value.trim();
+  if (!texto) return;
+  $("pregunta").value = "";
+  $("pregunta").style.height = "auto";
+  agregar(texto, "user");
+  $("enviar").disabled = true;
+  const espera = agregar("Pensando… la primera respuesta puede tardar si el servidor estaba dormido.", "bot wait");
+  try{
+    const respuesta = await enviarPOST(RUTA_CHAT, { mensaje: texto, historial });
+    historial.push({ role: "user", content: texto }, { role: "assistant", content: respuesta });
+    espera.className = "msg bot";
+    espera.textContent = respuesta;
+  }catch(e){
+    espera.className = "msg bot error";
+    espera.textContent = MSG_ERROR(e);
+  }finally{
+    $("enviar").disabled = false;
+    $("pregunta").focus();
+    $("log").scrollTop = $("log").scrollHeight;
+  }
+}
+$("enviar").onclick = enviarPregunta;
+$("pregunta").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); enviarPregunta(); }
+});
+$("pregunta").addEventListener("input", e => {
+  e.target.style.height = "auto";
+  e.target.style.height = Math.min(e.target.scrollHeight, 140) + "px";
+});
+
+/* Traducir foto */
+let imagenBase64 = null, imagenTipo = null;
+
+function cargarArchivo(f){
+  if (!f || !f.type.startsWith("image/")){
+    $("result").className = "error";
+    $("result").textContent = "Elige un archivo de imagen (JPG, PNG o WebP).";
+    return;
+  }
+  const lector = new FileReader();
+  lector.onload = () => {
+    const url = lector.result;
+    imagenTipo = f.type;
+    imagenBase64 = url.split(",")[1];
+    $("preview").src = url;
+    $("preview").style.display = "block";
+    $("traducir").disabled = false;
+    $("result").className = "";
+    $("result").textContent = "Listo. Elige el idioma y toca “Traducir foto”.";
+  };
+  lector.readAsDataURL(f);
+}
+
+$("drop").onclick = () => $("archivo").click();
+$("drop").addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === " "){ e.preventDefault(); $("archivo").click(); }
+});
+$("archivo").onchange = e => cargarArchivo(e.target.files[0]);
+["dragover","dragenter"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave","drop"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", e => cargarArchivo(e.dataTransfer.files[0]));
+
+$("traducir").onclick = async () => {
+  if (!imagenBase64) return;
+  $("traducir").disabled = true;
+  $("result").className = "wait";
+  $("result").textContent = "Leyendo y traduciendo la foto…";
+  try{
+    const texto = await enviarPOST(RUTA_TRADUCIR, {
+      imagen: imagenBase64,
+      tipo: imagenTipo,
+      idioma: $("idioma").value
+    });
+    $("result").className = "";
+    $("result").textContent = texto;
+  }catch(e){
+    $("result").className = "error";
+    $("result").textContent = MSG_ERROR(e);
+  }finally{
+    $("traducir").disabled = false;
+  }
+};
+</script>
+</body>
+</html>
