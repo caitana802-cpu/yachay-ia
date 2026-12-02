@@ -7,7 +7,7 @@ app.use(cors());
 app.use(express.json());
 
 // Reemplaza esto con tu API key de Google AI Studio y tu FILE_STORE_ID
-const process.env.API_KEY = "AQ.Ab8RN6LeXREwfuMs8GiUY5TN5-QPFLtgQnUzDSg5EXn4vDD8Zw";
+const API_KEY = "AQ.Ab8RN6LeXREwfuMs8GiUY5TN5-QPFLtgQnUzDSg5EXn4vDD8Zw";
 const FILE_STORE_ID = "fileSearchStores/bibliotecamineduquechuaaima-gzf134w626au";
 
 const ai = new GoogleGenAI({ apiKey: API_KEY });
