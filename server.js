@@ -10,7 +10,7 @@ app.use(express.json());
 const API_KEY = "AQ.Ab8RN6LeXREwfuMs8GiUY5TN5-QPFLtgQnUzDSg5EXn4vDD8Zw";
 const FILE_STORE_ID = "fileSearchStores/bibliotecamineduquechuaaima-gzf134w626au";
 
-const ai = new GoogleGenAI({ apiKey: API_KEY });
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
 app.post('/chat', async (req, res) => {
   try {
