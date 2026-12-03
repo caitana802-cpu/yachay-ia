@@ -41,7 +41,7 @@ app.post('/traducir', async (req, res) => {
   try {
     const { imagen, tipo, idioma } = req.body;
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-1.5-flash',
       contents: [
         { inlineData: { data: imagen, mimeType: tipo || 'image/jpeg' } },
         `Extrae el texto de esta imagen y tradúcelo al ${idioma}. Si no hay texto legible, describe brevemente lo que ves en ${idioma}.`
