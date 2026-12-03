@@ -23,7 +23,7 @@ app.post('/chat', async (req, res) => {
   try {
     const { mensaje } = req.body;
     const response = await ai.models.generateContent({
-      model: 'gemini-1.5-flash',
+      model: 'gemini-3.8-flash',
       contents: mensaje,
       config: {
         systemInstruction: "Eres un tutor amable que enseña Quechua y Aimara basándose estrictamente en los documentos de la biblioteca.",
@@ -41,7 +41,7 @@ app.post('/traducir', async (req, res) => {
   try {
     const { imagen, tipo, idioma } = req.body;
     const response = await ai.models.generateContent({
-      model: 'gemini-1.5-flash',
+      model: 'gemini-3.8-flash',
       contents: [
         { inlineData: { data: imagen, mimeType: tipo || 'image/jpeg' } },
         `Extrae el texto de esta imagen y tradúcelo al ${idioma}. Si no hay texto legible, describe brevemente lo que ves en ${idioma}.`
