@@ -23,7 +23,7 @@ app.post('/chat', async (req, res) => {
   try {
     const { mensaje } = req.body;
     const response = await ai.models.generateContent({
-      model: 'gemini-1.5-pro',
+      model: 'gemini-1.5-flash',
       contents: mensaje,
       config: {
         systemInstruction: "Eres un tutor amable que enseña Quechua y Aimara basándose estrictamente en los documentos de la biblioteca.",
