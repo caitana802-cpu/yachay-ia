@@ -14,7 +14,6 @@
   *{box-sizing:border-box}
   html,body{margin:0;height:100%}
   body{background:var(--bg);color:var(--text);font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.5;display:flex;flex-direction:column}
-  /* Franja tejida: el elemento memorable */
   .telar{height:14px;flex:none;background:
     repeating-linear-gradient(90deg,var(--rojo) 0 24px,var(--ocre) 24px 36px,var(--verde) 36px 60px,var(--text) 60px 66px,var(--azul) 66px 90px,var(--ocre) 90px 102px)}
   header{padding:22px 20px 8px;max-width:820px;width:100%;margin:0 auto;flex:none}
@@ -27,7 +26,6 @@
   section{flex:1;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:0 0 14px 14px;display:none;flex-direction:column;padding:16px}
   section.activa{display:flex}
   :focus-visible{outline:3px solid var(--ocre);outline-offset:2px}
-
   #mensajes{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
   .msg{max-width:85%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
   .msg.yo{align-self:flex-end;background:var(--rojo);color:#fff;border-bottom-right-radius:4px}
@@ -40,7 +38,6 @@
   .btn{background:var(--ocre);color:#1d1a10;border:0;border-radius:10px;padding:0 20px;font:inherit;font-weight:800;cursor:pointer;min-height:46px}
   .btn:disabled{opacity:.5;cursor:wait}
   .btn.sec{background:transparent;color:var(--text);border:1px solid var(--line);font-weight:600}
-
   #zona{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);cursor:pointer}
   #zona.sobre{border-color:var(--ocre);color:var(--text)}
   #vista{max-width:100%;max-height:260px;border-radius:10px;display:none;margin:0 auto}
@@ -55,19 +52,15 @@
 </head>
 <body>
 <div class="telar" aria-hidden="true"></div>
-
 <header>
   <h1>Yachay IA</h1>
   <p>Yachay significa «saber» en quechua. Conversa con la IA o sube una foto para traducir su texto.</p>
 </header>
-
 <nav role="tablist" aria-label="Funciones">
   <button role="tab" id="tab-chat" aria-selected="true" aria-controls="panel-chat">Conversar</button>
   <button role="tab" id="tab-foto" aria-selected="false" aria-controls="panel-foto">Traducir foto</button>
 </nav>
-
 <main>
-  <!-- CHAT -->
   <section id="panel-chat" class="activa" role="tabpanel" aria-labelledby="tab-chat">
     <div id="mensajes" aria-live="polite">
       <div class="vacio" id="vacio">Pregúntame lo que quieras: estudio, trabajo, ideas o dudas del día a día.</div>
@@ -78,8 +71,6 @@
       <button class="btn" id="enviar">Enviar</button>
     </div>
   </section>
-
-  <!-- TRADUCIR FOTOS -->
   <section id="panel-foto" role="tabpanel" aria-labelledby="tab-foto">
     <div id="zona" tabindex="0" role="button" aria-label="Elegir o arrastrar una foto">
       <span id="zonaTxt">Toca para elegir una foto o arrástrala aquí</span>
@@ -104,18 +95,14 @@
     <div id="resultado" aria-live="polite"></div>
   </section>
 </main>
-
 <script>
-/* ===== Configuración del servidor ===== */
 const SERVIDOR = "";
-const RUTA_CHAT = "/chat";          // POST { mensaje, historial }
-const RUTA_TRADUCIR = "/traducir";  // POST { imagen, tipo, idioma }
-/* Cambia las rutas si tu servidor usa otros nombres. */
+const RUTA_CHAT = "/chat";
+const RUTA_TRADUCIR = "/traducir";
 
 const $ = id => document.getElementById(id);
 const historial = [];
 
-/* ----- Pestañas ----- */
 ["chat","foto"].forEach(n=>{
   $("tab-"+n).addEventListener("click",()=>{
     ["chat","foto"].forEach(m=>{
@@ -125,7 +112,6 @@ const historial = [];
   });
 });
 
-/* ----- Utilidades ----- */
 async function postJSON(ruta, cuerpo){
   const r = await fetch(SERVIDOR + ruta, {
     method: "POST",
@@ -134,7 +120,6 @@ async function postJSON(ruta, cuerpo){
   });
   if(!r.ok) throw new Error("El servidor respondió con error " + r.status);
   const datos = await r.json();
-  // Acepta varios nombres de campo para la respuesta
   return datos.respuesta ?? datos.response ?? datos.reply ?? datos.texto ?? datos.text ?? datos.traduccion ?? JSON.stringify(datos);
 }
 function burbuja(contenedor, texto, clase){
@@ -147,7 +132,6 @@ function burbuja(contenedor, texto, clase){
 }
 const puntos = '<span>●</span> <span>●</span> <span>●</span>';
 
-/* ----- Chat ----- */
 async function enviarPregunta(){
   const campo = $("pregunta");
   const texto = campo.value.trim();
@@ -182,7 +166,6 @@ $("pregunta").addEventListener("input", e=>{
   e.target.style.height = e.target.scrollHeight + "px";
 });
 
-/* ----- Traducir fotos ----- */
 let imagenBase64 = null;
 const zona = $("zona");
 
@@ -196,7 +179,6 @@ zona.addEventListener("drop", e=>{
 });
 $("archivo").addEventListener("change", e=>{ if(e.target.files[0]) cargarFoto(e.target.files[0]); });
 
-// Reduce la foto a 1280 px como máximo para que el envío sea ligero
 function cargarFoto(file){
   if(!file.type.startsWith("image/")) return;
   const lector = new FileReader();
