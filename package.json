@@ -1,11 +1,14 @@
 {
-  "name": "consulta-documentos-pdf",
+  "name": "chat-quechua-aimara",
   "version": "1.0.0",
-  "description": "Servidor para consultar documentos PDF con la API de Gemini",
+  "description": "Servidor de chat interactivo con análisis de imágenes y consulta de documentos para Render",
   "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   },
   "dependencies": {
     "@google/genai": "^0.1.1",
