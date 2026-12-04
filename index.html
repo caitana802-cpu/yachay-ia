@@ -1,238 +1,438 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Yachay IA</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --bg:#10272f; --panel:#173540; --line:#2b5260; --text:#f1ebdd; --muted:#9fb7bd;
-    --ocre:#e3a72f; --rojo:#c23b5b; --verde:#4fa58a; --azul:#3b7fc2;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%}
-  body{background:var(--bg);color:var(--text);font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.5;display:flex;flex-direction:column}
-  .telar{height:14px;flex:none;background:
-    repeating-linear-gradient(90deg,var(--rojo) 0 24px,var(--ocre) 24px 36px,var(--verde) 36px 60px,var(--text) 60px 66px,var(--azul) 66px 90px,var(--ocre) 90px 102px)}
-  header{padding:22px 20px 8px;max-width:820px;width:100%;margin:0 auto;flex:none}
-  h1{margin:0;font-size:clamp(2.2rem,7vw,3.6rem);font-weight:800;letter-spacing:-.02em;line-height:1}
-  header p{margin:6px 0 0;color:var(--muted);max-width:52ch}
-  nav{display:flex;gap:6px;max-width:820px;width:100%;margin:14px auto 0;padding:0 20px;flex:none}
-  nav button{flex:1;background:transparent;border:1px solid var(--line);color:var(--muted);padding:10px;border-radius:10px 10px 0 0;font:inherit;font-weight:600;cursor:pointer}
-  nav button[aria-selected="true"]{background:var(--panel);color:var(--text);border-color:var(--ocre);border-bottom-color:var(--panel)}
-  main{flex:1;min-height:0;max-width:820px;width:100%;margin:0 auto;padding:0 20px 20px;display:flex}
-  section{flex:1;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:0 0 14px 14px;display:none;flex-direction:column;padding:16px}
-  section.activa{display:flex}
-  :focus-visible{outline:3px solid var(--ocre);outline-offset:2px}
-  #mensajes{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
-  .msg{max-width:85%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
-  .msg.yo{align-self:flex-end;background:var(--rojo);color:#fff;border-bottom-right-radius:4px}
-  .msg.ia{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
-  .msg.error{border-color:var(--rojo);color:#ffb3c2}
-  .vacio{margin:auto;text-align:center;color:var(--muted);max-width:34ch}
-  .escribe{display:flex;gap:8px;margin-top:12px}
-  textarea,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-  textarea{flex:1;resize:none;min-height:46px;max-height:140px}
-  .btn{background:var(--ocre);color:#1d1a10;border:0;border-radius:10px;padding:0 20px;font:inherit;font-weight:800;cursor:pointer;min-height:46px}
-  .btn:disabled{opacity:.5;cursor:wait}
-  .btn.sec{background:transparent;color:var(--text);border:1px solid var(--line);font-weight:600}
-  #zona{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);cursor:pointer}
-  #zona.sobre{border-color:var(--ocre);color:var(--text)}
-  #vista{max-width:100%;max-height:260px;border-radius:10px;display:none;margin:0 auto}
-  .fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
-  .fila label{color:var(--muted)}
-  #resultado{margin-top:14px;flex:1;overflow-y:auto}
-  #resultado .msg{max-width:100%}
-  .sr{position:absolute;left:-9999px}
-  @media (prefers-reduced-motion:no-preference){ .puntos span{animation:p 1s infinite} .puntos span:nth-child(2){animation-delay:.15s} .puntos span:nth-child(3){animation-delay:.3s} }
-  @keyframes p{50%{opacity:.2}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Chat Quechua & Aimara - Asistente Lingüístico</title>
+  <style>
+    :root {
+      --primary: #9b2226;
+      --primary-dark: #671417;
+      --accent: #ca6702;
+      --bg: #f8f9fa;
+      --chat-bg: #ffffff;
+      --user-msg: #9b2226;
+      --bot-msg: #f1f3f5;
+      --text-dark: #212529;
+      --text-muted: #6c757d;
+      --border: #dee2e6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-dark);
+      display: flex;
+      justify-content: center;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 900px;
+      height: 100%;
+      background: var(--chat-bg);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 20px rgba(0,0,0,0.06);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    /* Encabezado */
+    header {
+      background-color: var(--primary);
+      color: #ffffff;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    header span {
+      font-size: 0.8rem;
+      opacity: 0.9;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    /* Área de Mensajes */
+    .chat-messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: #fafbfc;
+    }
+
+    .message {
+      display: flex;
+      flex-direction: column;
+      max-width: 80%;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user {
+      align-self: flex-end;
+    }
+
+    .message.assistant {
+      align-self: flex-start;
+    }
+
+    .message-bubble {
+      padding: 12px 16px;
+      border-radius: 16px;
+      line-height: 1.55;
+      font-size: 0.97rem;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .message.user .message-bubble {
+      background-color: var(--user-msg);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.assistant .message-bubble {
+      background-color: var(--bot-msg);
+      color: var(--text-dark);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .message-img {
+      max-width: 250px;
+      max-height: 250px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+    }
+
+    .message-time {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      align-self: flex-end;
+    }
+
+    /* Estado cargando */
+    .typing-indicator {
+      display: none;
+      align-self: flex-start;
+      background: var(--bot-msg);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 16px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* Previsualización de Imagen seleccionada */
+    .preview-container {
+      display: none;
+      padding: 10px 20px;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      align-items: center;
+      gap: 12px;
+    }
+
+    .preview-wrapper {
+      position: relative;
+      display: inline-block;
+    }
+
+    .preview-wrapper img {
+      width: 55px;
+      height: 55px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .btn-remove-img {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      background: #d90429;
+      color: white;
+      border: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Barra de entrada */
+    .input-bar {
+      padding: 12px 16px;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .btn-icon {
+      background: none;
+      border: none;
+      padding: 10px;
+      cursor: pointer;
+      font-size: 1.35rem;
+      color: var(--text-muted);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .btn-icon:hover {
+      background: #f1f3f5;
+      color: var(--primary);
+    }
+
+    textarea {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      resize: none;
+      max-height: 120px;
+      height: 44px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      line-height: 1.4;
+    }
+
+    textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-send {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .btn-send:hover {
+      background-color: var(--primary-dark);
+    }
+
+    .btn-send:disabled {
+      background-color: #ced4da;
+      cursor: not-allowed;
+    }
+  </style>
 </head>
 <body>
-<div class="telar" aria-hidden="true"></div>
-<header>
-  <h1>Yachay IA</h1>
-  <p>Yachay significa «saber» en quechua. Conversa con la IA o sube una foto para traducir su texto.</p>
-</header>
-<nav role="tablist" aria-label="Funciones">
-  <button role="tab" id="tab-chat" aria-selected="true" aria-controls="panel-chat">Conversar</button>
-  <button role="tab" id="tab-foto" aria-selected="false" aria-controls="panel-foto">Traducir foto</button>
-</nav>
-<main>
-  <section id="panel-chat" class="activa" role="tabpanel" aria-labelledby="tab-chat">
-    <div id="mensajes" aria-live="polite">
-      <div class="vacio" id="vacio">Pregúntame lo que quieras: estudio, trabajo, ideas o dudas del día a día.</div>
-    </div>
-    <div class="escribe">
-      <label class="sr" for="pregunta">Tu pregunta</label>
-      <textarea id="pregunta" rows="1" placeholder="Escribe tu pregunta…"></textarea>
-      <button class="btn" id="enviar">Enviar</button>
-    </div>
-  </section>
-  <section id="panel-foto" role="tabpanel" aria-labelledby="tab-foto">
-    <div id="zona" tabindex="0" role="button" aria-label="Elegir o arrastrar una foto">
-      <span id="zonaTxt">Toca para elegir una foto o arrástrala aquí</span>
-      <img id="vista" alt="Vista previa de la foto">
-    </div>
-    <input type="file" id="archivo" accept="image/*" class="sr">
-    <div class="fila">
-      <label for="idioma">Traducir a</label>
-      <select id="idioma">
-        <option value="español">Español</option>
-        <option value="inglés">Inglés</option>
-        <option value="quechua">Quechua</option>
-        <option value="portugués">Portugués</option>
-        <option value="francés">Francés</option>
-        <option value="alemán">Alemán</option>
-        <option value="chino">Chino</option>
-        <option value="japonés">Japonés</option>
-      </select>
-      <button class="btn" id="traducir" disabled>Traducir foto</button>
-      <button class="btn sec" id="limpiar">Quitar foto</button>
-    </div>
-    <div id="resultado" aria-live="polite"></div>
-  </section>
-</main>
-<script>
-const SERVIDOR = "";
-const RUTA_CHAT = "/chat";
-const RUTA_TRADUCIR = "/traducir";
 
-const $ = id => document.getElementById(id);
-const historial = [];
+  <div class="app-container">
+    <header>
+      <h1>Yachachiq • Quechua & Aimara</h1>
+      <span>Documentos Oficiales</span>
+    </header>
 
-["chat","foto"].forEach(n=>{
-  $("tab-"+n).addEventListener("click",()=>{
-    ["chat","foto"].forEach(m=>{
-      $("tab-"+m).setAttribute("aria-selected", m===n);
-      $("panel-"+m).classList.toggle("activa", m===n);
+    <div class="chat-messages" id="chatMessages">
+      <div class="message assistant">
+        <div class="message-bubble">¡Kamisaraki! / ¡Allillanchu! 
+
+Soy tu asistente para el **Quechua Sureño** y el **Aimara**. Puedo responder preguntas sobre:
+• Ortografía, alfabeto y fonología oficial.
+• Gramática, sufijos y léxico pedagógico.
+• Saberes tradicionales, plantas medicinales y relatos.
+
+Además, puedes presionar el botón de **Cámara 📷** o **Galería 🖼️** para enviar una foto y te diré cómo se llama y qué significa en ambas lenguas.</div>
+        <span class="message-time">Inicio</span>
+      </div>
+
+      <div class="typing-indicator" id="typingIndicator">Consultando documentos...</div>
+    </div>
+
+    <!-- Previsualización de imagen adjunta -->
+    <div class="preview-container" id="previewContainer">
+      <div class="preview-wrapper">
+        <img id="previewImage" src="" alt="Vista previa">
+        <button class="btn-remove-img" onclick="cancelarImagen()">✕</button>
+      </div>
+      <span style="font-size: 0.85rem; color: var(--text-muted);">Foto lista para analizar</span>
+    </div>
+
+    <!-- Inputs ocultos para Cámara y Archivos -->
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display: none;" onchange="manejarSeleccionImagen(event)">
+    <input type="file" id="galleryInput" accept="image/*" style="display: none;" onchange="manejarSeleccionImagen(event)">
+
+    <!-- Formulario / Barra de envío -->
+    <div class="input-bar">
+      <button class="btn-icon" title="Tomar foto con cámara" onclick="document.getElementById('cameraInput').click()">📷</button>
+      <button class="btn-icon" title="Subir imagen" onclick="document.getElementById('galleryInput').click()">🖼️</button>
+      <textarea id="textoMensaje" placeholder="Escribe un mensaje o pregunta..." rows="1" onkeydown="manejarTecla(event)"></textarea>
+      <button class="btn-send" id="btnEnviar" onclick="enviarMensaje()" title="Enviar">➤</button>
+    </div>
+  </div>
+
+  <script>
+    const chatMessages = document.getElementById('chatMessages');
+    const textoMensaje = document.getElementById('textoMensaje');
+    const btnEnviar = document.getElementById('btnEnviar');
+    const typingIndicator = document.getElementById('typingIndicator');
+    const previewContainer = document.getElementById('previewContainer');
+    const previewImage = document.getElementById('previewImage');
+
+    let imagenActualBase64 = null;
+    let historialChat = [];
+
+    // Ajuste automático de altura de textarea
+    textoMensaje.addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 120) + 'px';
     });
-  });
-});
 
-async function postJSON(ruta, cuerpo){
-  const r = await fetch(SERVIDOR + ruta, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(cuerpo)
-  });
-  if(!r.ok) throw new Error("El servidor respondió con error " + r.status);
-  const datos = await r.json();
-  return datos.respuesta ?? datos.response ?? datos.reply ?? datos.texto ?? datos.text ?? datos.traduccion ?? JSON.stringify(datos);
-}
-function burbuja(contenedor, texto, clase){
-  const d = document.createElement("div");
-  d.className = "msg " + clase;
-  d.textContent = texto;
-  contenedor.appendChild(d);
-  contenedor.scrollTop = contenedor.scrollHeight;
-  return d;
-}
-const puntos = '<span>●</span> <span>●</span> <span>●</span>';
+    function manejarTecla(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        enviarMensaje();
+      }
+    }
 
-async function enviarPregunta(){
-  const campo = $("pregunta");
-  const texto = campo.value.trim();
-  if(!texto) return;
-  const caja = $("mensajes");
-  $("vacio")?.remove();
-  burbuja(caja, texto, "yo");
-  campo.value = ""; campo.style.height = "auto";
-  $("enviar").disabled = true;
+    function manejarSeleccionImagen(event) {
+      const file = event.target.files[0];
+      if (!file) return;
 
-  const espera = burbuja(caja, "", "ia");
-  espera.innerHTML = '<span class="puntos">' + puntos + '</span>';
-  try{
-    const respuesta = await postJSON(RUTA_CHAT, { mensaje: texto, historial });
-    espera.textContent = respuesta;
-    historial.push({ role: "user", content: texto }, { role: "assistant", content: respuesta });
-  }catch(e){
-    espera.classList.add("error");
-    espera.textContent = "No pude conectar con el servidor. Si es la primera consulta, espera unos segundos (Render puede estar despertando) e inténtalo otra vez.";
-  }finally{
-    $("enviar").disabled = false;
-    caja.scrollTop = caja.scrollHeight;
-    campo.focus();
-  }
-}
-$("enviar").addEventListener("click", enviarPregunta);
-$("pregunta").addEventListener("keydown", e=>{
-  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); enviarPregunta(); }
-});
-$("pregunta").addEventListener("input", e=>{
-  e.target.style.height = "auto";
-  e.target.style.height = e.target.scrollHeight + "px";
-});
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        imagenActualBase64 = e.target.result;
+        previewImage.src = imagenActualBase64;
+        previewContainer.style.display = 'flex';
+      };
+      reader.readAsDataURL(file);
+      event.target.value = ''; // Resetear input
+    }
 
-let imagenBase64 = null;
-const zona = $("zona");
+    function cancelarImagen() {
+      imagenActualBase64 = null;
+      previewImage.src = '';
+      previewContainer.style.display = 'none';
+    }
 
-zona.addEventListener("click", ()=> $("archivo").click());
-zona.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); $("archivo").click(); }});
-zona.addEventListener("dragover", e=>{ e.preventDefault(); zona.classList.add("sobre"); });
-zona.addEventListener("dragleave", ()=> zona.classList.remove("sobre"));
-zona.addEventListener("drop", e=>{
-  e.preventDefault(); zona.classList.remove("sobre");
-  if(e.dataTransfer.files[0]) cargarFoto(e.dataTransfer.files[0]);
-});
-$("archivo").addEventListener("change", e=>{ if(e.target.files[0]) cargarFoto(e.target.files[0]); });
+    function scrollAlFinal() {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
 
-function cargarFoto(file){
-  if(!file.type.startsWith("image/")) return;
-  const lector = new FileReader();
-  lector.onload = ()=>{
-    const img = new Image();
-    img.onload = ()=>{
-      const escala = Math.min(1, 1280 / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * escala);
-      c.height = Math.round(img.height * escala);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      const url = c.toDataURL("image/jpeg", 0.85);
-      imagenBase64 = url.split(",")[1];
-      $("vista").src = url;
-      $("vista").style.display = "block";
-      $("zonaTxt").style.display = "none";
-      $("traducir").disabled = false;
-      $("resultado").innerHTML = "";
-    };
-    img.src = lector.result;
-  };
-  lector.readAsDataURL(file);
-}
+    function obtenerHoraActual() {
+      const d = new Date();
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
 
-$("limpiar").addEventListener("click", ()=>{
-  imagenBase64 = null;
-  $("vista").style.display = "none";
-  $("zonaTxt").style.display = "";
-  $("archivo").value = "";
-  $("traducir").disabled = true;
-  $("resultado").innerHTML = "";
-});
+    function agregarMensaje(remitente, texto, imagenBase64 = null) {
+      const div = document.createElement('div');
+      div.className = `message ${remitente}`;
 
-$("traducir").addEventListener("click", async ()=>{
-  if(!imagenBase64) return;
-  const caja = $("resultado");
-  caja.innerHTML = "";
-  $("traducir").disabled = true;
-  const espera = burbuja(caja, "", "ia");
-  espera.innerHTML = '<span class="puntos">' + puntos + '</span>';
-  try{
-    const texto = await postJSON(RUTA_TRADUCIR, {
-      imagen: imagenBase64,
-      tipo: "image/jpeg",
-      idioma: $("idioma").value
-    });
-    espera.textContent = texto;
-  }catch(e){
-    espera.classList.add("error");
-    espera.textContent = "No pude traducir la foto. Revisa la conexión con el servidor e inténtalo de nuevo.";
-  }finally{
-    $("traducir").disabled = false;
-  }
-});
-</script>
+      let contenidoHtml = '';
+      if (imagenBase64) {
+        contenidoHtml += `<img src="${imagenBase64}" class="message-img" alt="Foto adjunta">`;
+      }
+      if (texto) {
+        contenidoHtml += `<div class="message-bubble">${texto}</div>`;
+      }
+      contenidoHtml += `<span class="message-time">${obtenerHoraActual()}</span>`;
+
+      div.innerHTML = contenidoHtml;
+      chatMessages.insertBefore(div, typingIndicator);
+      scrollAlFinal();
+    }
+
+    async function enviarMensaje() {
+      const texto = textoMensaje.value.trim();
+      const imagen = imagenActualBase64;
+
+      if (!texto && !imagen) return;
+
+      // Desactivar controles
+      textoMensaje.value = '';
+      textoMensaje.style.height = '44px';
+      cancelarImagen();
+      btnEnviar.disabled = true;
+
+      // Renderizar mensaje del usuario
+      agregarMensaje('user', texto, imagen);
+
+      // Mostrar indicador de carga
+      typingIndicator.style.display = 'block';
+      scrollAlFinal();
+
+      try {
+        const respuesta = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mensaje: texto,
+            imagen: imagen,
+            historial: historialChat
+          })
+        });
+
+        const data = await respuesta.json();
+
+        if (respuesta.ok) {
+          agregarMensaje('assistant', data.respuesta);
+
+          // Actualizar historial
+          historialChat.push({ role: 'user', text: texto || 'Imagen enviada para identificación' });
+          historialChat.push({ role: 'model', text: data.respuesta });
+        } else {
+          agregarMensaje('assistant', `⚠️ ${data.error || 'Error al procesar la respuesta.'}`);
+        }
+      } catch (err) {
+        agregarMensaje('assistant', '⚠️ No se pudo conectar con el servidor.');
+      } finally {
+        typingIndicator.style.display = 'none';
+        btnEnviar.disabled = false;
+        scrollAlFinal();
+      }
+    }
+  </script>
 </body>
 </html>
