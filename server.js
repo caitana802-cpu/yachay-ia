@@ -182,9 +182,9 @@ app.post('/api/chat', async (req, res) => {
       parts: partesActuales
     });
 
-    // Llamada al modelo multimodal gemini-1.5-flash-lite
+    // Llamada al modelo multimodal gemini-3.8-flash
     const respuesta = await ai.models.generateContent({
-      model: 'gemini-1.5-flash-lite',
+      model: 'gemini-3.8-flash',
       contents: contents,
       config: {
         systemInstruction: `Eres un asistente experto y pedagógico en las lenguas Quechua Sureño y Aimara.
