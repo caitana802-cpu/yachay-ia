@@ -27,7 +27,6 @@
       overflow: hidden;
     }
 
-    /* Barra lateral de historial (estilo ChatGPT) */
     .sidebar {
       width: 260px;
       background: var(--sidebar-bg);
@@ -105,7 +104,6 @@
 
     .btn-del-chat:hover { color: var(--danger); opacity: 1; }
 
-    /* Área principal */
     .main {
       flex: 1;
       display: flex;
@@ -160,11 +158,8 @@
       border-color: var(--accent);
     }
 
-    .menu-toggle {
-      display: none;
-    }
+    .menu-toggle { display: none; }
 
-    /* Mensajes */
     #messages {
       flex: 1;
       padding: 20px;
@@ -265,7 +260,6 @@
       margin: 0 auto;
     }
 
-    /* Vista previa */
     .preview {
       display: none;
       padding: 8px 16px;
@@ -284,7 +278,6 @@
       object-fit: cover;
     }
 
-    /* Barra inferior */
     .input-wrapper {
       border-top: 1px solid var(--border);
       padding: 12px 16px;
@@ -386,7 +379,6 @@
 
   <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
 
-  <!-- Barra lateral de Historial -->
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <button class="btn-new-chat" onclick="nuevoChat()">
@@ -397,7 +389,6 @@
     <div class="history-list" id="historyList"></div>
   </aside>
 
-  <!-- Chat Principal -->
   <main class="main">
     <header>
       <div class="header-left">
@@ -426,17 +417,14 @@
         <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handleImage(event)">
         <input type="file" id="galleryInput" accept="image/*" style="display:none" onchange="handleImage(event)">
 
-        <!-- Icono Cámara (contorno) -->
         <button class="icon-btn" onclick="document.getElementById('cameraInput').click()" title="Tomar foto">
           <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
         </button>
 
-        <!-- Icono Carpeta para subir imagen (contorno) -->
         <button class="icon-btn" onclick="document.getElementById('galleryInput').click()" title="Subir imagen">
           <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         </button>
 
-        <!-- Icono Micrófono (contorno) -->
         <button class="icon-btn" id="micBtn" onclick="toggleRecord()" title="Hablar">
           <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
         </button>
@@ -452,7 +440,17 @@
 
   <script>
     const STORAGE_KEY = 'yachay_chats_v1';
-    let chats = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+    function cargarChatsGuardados() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return [];
+      }
+    }
+
+    let chats = cargarChatsGuardados();
     let chatActualId = null;
 
     let base64Image = null;
@@ -477,7 +475,11 @@
     }
 
     function guardarChats() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
+      } catch (e) {
+        console.warn('No se pudo guardar el historial:', e);
+      }
       renderizarHistorial();
     }
 
@@ -523,12 +525,21 @@
       historyListEl.innerHTML = '';
       for (const c of chats) {
         const div = document.createElement('div');
-        div.className = `history-item ${c.id === chatActualId ? 'active' : ''}`;
+        div.className = 'history-item' + (c.id === chatActualId ? ' active' : '');
         div.onclick = () => cargarChat(c.id);
-        div.innerHTML = `
-          <span class="history-title">${c.titulo}</span>
-          <button class="btn-del-chat" title="Eliminar" onclick="eliminarChat(event, '${c.id}')">✕</button>
-        `;
+
+        const span = document.createElement('span');
+        span.className = 'history-title';
+        span.textContent = c.titulo;
+
+        const del = document.createElement('button');
+        del.className = 'btn-del-chat';
+        del.title = 'Eliminar';
+        del.textContent = '✕';
+        del.onclick = (e) => eliminarChat(e, c.id);
+
+        div.appendChild(span);
+        div.appendChild(del);
         historyListEl.appendChild(div);
       }
     }
@@ -572,6 +583,11 @@
       }
     });
 
+    userInput.addEventListener('input', () => {
+      userInput.style.height = '42px';
+      userInput.style.height = Math.min(userInput.scrollHeight, 110) + 'px';
+    });
+
     function handleImage(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -590,24 +606,83 @@
       document.getElementById('preview').style.display = 'none';
     }
 
+    // ---- Audio: se convierte a WAV 16 kHz mono (formato soportado por Gemini) ----
+    function escribirTexto(view, offset, str) {
+      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    }
+
+    function codificarWav(samples, sampleRate) {
+      const buffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buffer);
+      escribirTexto(view, 0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      escribirTexto(view, 8, 'WAVE');
+      escribirTexto(view, 12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      escribirTexto(view, 36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++, offset += 2) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      }
+      return buffer;
+    }
+
+    function blobADataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onloadend = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(blob);
+      });
+    }
+
+    async function blobAWavDataUrl(blob) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AC();
+      const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+      ctx.close();
+      const rate = 16000;
+      const offline = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * rate)), rate);
+      const src = offline.createBufferSource();
+      src.buffer = decoded;
+      src.connect(offline.destination);
+      src.start();
+      const rendered = await offline.startRendering();
+      const wav = codificarWav(rendered.getChannelData(0), rate);
+      return blobADataUrl(new Blob([wav], { type: 'audio/wav' }));
+    }
+
     async function toggleRecord() {
       const micBtn = document.getElementById('micBtn');
       if (!isRecording) {
         try {
           audioChunks = [];
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
-          mediaRecorder = new MediaRecorder(stream, { mimeType });
+          let mimeType = '';
+          if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
+            if (MediaRecorder.isTypeSupported('audio/webm')) mimeType = 'audio/webm';
+            else if (MediaRecorder.isTypeSupported('audio/mp4')) mimeType = 'audio/mp4';
+          }
+          mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
           mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-          mediaRecorder.onstop = () => {
+          mediaRecorder.onstop = async () => {
             stream.getTracks().forEach(t => t.stop());
-            const blob = new Blob(audioChunks, { type: mimeType });
-            const reader = new FileReader();
-            reader.onloadend = () => {
-              base64Audio = reader.result;
-              send();
-            };
-            reader.readAsDataURL(blob);
+            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || mimeType || 'audio/webm' });
+            try {
+              base64Audio = await blobAWavDataUrl(blob);
+            } catch (err) {
+              console.warn('No se pudo convertir a WAV, se envía el original:', err);
+              base64Audio = await blobADataUrl(blob);
+            }
+            send();
           };
           mediaRecorder.start();
           isRecording = true;
@@ -636,7 +711,7 @@
       if (text) {
         const bubble = document.createElement('div');
         bubble.className = 'bubble';
-        bubble.innerText = text;
+        bubble.textContent = text;
         div.appendChild(bubble);
       }
 
@@ -671,6 +746,8 @@
     }
 
     async function send() {
+      if (sendBtn.disabled) return;
+
       const text = userInput.value.trim();
       const imgToSend = base64Image;
       const audioToSend = base64Audio;
@@ -678,6 +755,8 @@
       if (!text && !imgToSend && !audioToSend) return;
 
       const chat = chats.find(c => c.id === chatActualId);
+      if (!chat) return;
+
       const textoVisible = text || (audioToSend ? 'Audio enviado' : 'Imagen enviada');
 
       if (chat.titulo === 'Nueva conversación') {
@@ -689,6 +768,7 @@
       guardarChats();
 
       userInput.value = '';
+      userInput.style.height = '42px';
       clearImage();
       base64Audio = null;
       sendBtn.disabled = true;

@@ -1,15 +1,21 @@
-iimport express from 'express';
+import 'dotenv/config';
+import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 
-dotenv.config();
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+if (!process.env.GEMINI_API_KEY) {
+  console.error('Falta GEMINI_API_KEY. Crea un archivo .env con: GEMINI_API_KEY=tu_clave');
+  process.exit(1);
+}
+
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -17,9 +23,8 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json({ limit: '40mb' }));
 app.use(express.urlencoded({ extended: true, limit: '40mb' }));
-app.use(express.static(__dirname));
+// IMPORTANTE: no se usa express.static(__dirname) para no exponer .env ni server.js
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 let archivosCargados = [];
 
 // Carga silenciosa de los PDFs en segundo plano
@@ -56,11 +61,12 @@ async function cargarDocumentos() {
     }
   }
   archivosCargados = cargados;
+  console.log(`Documentos internos cargados: ${cargados.length}`);
 }
 
 function parsearBase64(dataUrl) {
   if (!dataUrl || typeof dataUrl !== 'string') return null;
-  const match = dataUrl.match(/^data:([^;]+)(?:;[^,]*)?;base64,(.+)$/);
+  const match = dataUrl.match(/^data:([^;,]+)(?:;[^,]*)?;base64,(.+)$/);
   if (!match) return null;
   return { mimeType: match[1], data: match[2] };
 }
@@ -71,7 +77,7 @@ app.get('/', (req, res) => {
 
 app.post('/api/chat', async (req, res) => {
   try {
-    const { mensaje, imagen, audio, historial, modo } = req.body;
+    const { mensaje, imagen, audio, historial, modo } = req.body || {};
 
     if ((!mensaje || !mensaje.trim()) && !imagen && !audio) {
       return res.status(400).json({ error: 'Envía un mensaje, audio o imagen.' });
@@ -92,17 +98,17 @@ app.post('/api/chat', async (req, res) => {
     let promptTexto = mensaje ? mensaje.trim() : '';
 
     if (modo === 'traductor') {
-      if (imagen && !promptTexto) {
+      if (imgData && !promptTexto) {
         promptTexto = 'Identifica qué aparece en esta imagen y tradúcelo de inmediato a Español, Quechua Sureño y Aimara.';
-      } else if (audio && !promptTexto) {
+      } else if (audioData && !promptTexto) {
         promptTexto = 'Escucha este audio y tradúcelo de inmediato a Español, Quechua Sureño y Aimara.';
       } else {
         promptTexto = `Traduce de forma directa a Español, Quechua Sureño y Aimara: "${promptTexto}"`;
       }
     } else {
-      if (imagen && !promptTexto) {
+      if (imgData && !promptTexto) {
         promptTexto = 'Identifica qué aparece en esta imagen y dime cómo se llama en Español, Quechua Sureño y Aimara.';
-      } else if (audio && !promptTexto) {
+      } else if (audioData && !promptTexto) {
         promptTexto = 'Escucha este mensaje de voz y respóndeme de forma natural, rápida y conversacional.';
       }
     }
@@ -111,13 +117,17 @@ app.post('/api/chat', async (req, res) => {
       partesActuales.push({ text: promptTexto });
     }
 
+    // Historial limpio: Gemini espera que la conversación empiece con el usuario
     const historialLimpio = [];
     if (Array.isArray(historial)) {
       for (const turno of historial.slice(-12)) {
         if ((turno.role === 'user' || turno.role === 'model') && turno.text) {
-          historialLimpio.push({ role: turno.role, parts: [{ text: turno.text }] });
+          historialLimpio.push({ role: turno.role, parts: [{ text: String(turno.text) }] });
         }
       }
+    }
+    while (historialLimpio.length > 0 && historialLimpio[0].role !== 'user') {
+      historialLimpio.shift();
     }
 
     const turnoUsuario = { role: 'user', parts: partesActuales };
@@ -153,32 +163,28 @@ app.post('/api/chat', async (req, res) => {
 
     let respuesta;
     try {
-      // Intento 1: Con documentos internos + búsqueda web verificable
+      // Intento 1: documentos internos + búsqueda web
       respuesta = await ai.models.generateContent({
         model: 'gemini-3.8-flash',
         contents: contentsConDocs,
-        config: {
-          systemInstruction,
-          tools: [{ googleSearch: {} }]
-        }
+        config: { systemInstruction, tools: [{ googleSearch: {} }] }
       });
     } catch (err1) {
+      console.error('Intento 1 falló:', err1.message);
       try {
-        // Intento 2: Con documentos internos sin búsqueda web
+        // Intento 2: documentos internos sin búsqueda web
         respuesta = await ai.models.generateContent({
           model: 'gemini-3.8-flash',
           contents: contentsConDocs,
           config: { systemInstruction }
         });
       } catch (err2) {
-        // Intento 3: Respaldo directo si los archivos expiraron
+        console.error('Intento 2 falló:', err2.message);
+        // Intento 3: respaldo sin documentos (por si los archivos expiraron)
         respuesta = await ai.models.generateContent({
           model: 'gemini-3.8-flash',
           contents: contentsSinDocs,
-          config: {
-            systemInstruction,
-            tools: [{ googleSearch: {} }]
-          }
+          config: { systemInstruction, tools: [{ googleSearch: {} }] }
         });
       }
     }
@@ -207,6 +213,6 @@ app.post('/api/chat', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Servidor activo en puerto ${PORT}`);
+  console.log(`Servidor activo en http://localhost:${PORT}`);
   cargarDocumentos();
 });
