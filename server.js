@@ -165,7 +165,7 @@ app.post('/api/chat', async (req, res) => {
     try {
       // Intento 1: documentos internos + búsqueda web
       respuesta = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
+        model: MODEL,
         contents: contentsConDocs,
         config: { systemInstruction, tools: [{ googleSearch: {} }] }
       });
@@ -174,7 +174,7 @@ app.post('/api/chat', async (req, res) => {
       try {
         // Intento 2: documentos internos sin búsqueda web
         respuesta = await ai.models.generateContent({
-          model: 'gemini-3.8-flash',
+          model: MODEL,
           contents: contentsConDocs,
           config: { systemInstruction }
         });
@@ -182,7 +182,7 @@ app.post('/api/chat', async (req, res) => {
         console.error('Intento 2 falló:', err2.message);
         // Intento 3: respaldo sin documentos (por si los archivos expiraron)
         respuesta = await ai.models.generateContent({
-          model: 'gemini-3.8-flash',
+          model: MODEL,
           contents: contentsSinDocs,
           config: { systemInstruction, tools: [{ googleSearch: {} }] }
         });
