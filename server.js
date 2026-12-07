@@ -1,4 +1,4 @@
-import express from 'express';
+iimport express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -19,7 +19,7 @@ app.use(express.json({ limit: '40mb' }));
 app.use(express.urlencoded({ extended: true, limit: '40mb' }));
 app.use(express.static(__dirname));
 
-const ai = new GoogleGenAI({});
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 let archivosCargados = [];
 
 // Carga silenciosa de los PDFs en segundo plano
